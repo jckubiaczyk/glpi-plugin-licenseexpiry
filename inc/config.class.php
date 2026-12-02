@@ -4,6 +4,13 @@ class PluginLicenseexpiryConfig extends CommonDBTM
 {
     public static string $rightname = 'config';
 
+    /**
+     * Identifiant du destinataire "Email supplémentaire" dans les cibles de
+     * notification (type Notification::USER_TYPE). Valeur choisie hors de la
+     * plage utilisée par GLPI pour ses destinataires prédéfinis.
+     */
+    public const EXTRA_EMAIL_TARGET = 91001;
+
     public static function getTypeName($nb = 0)
     {
         return __('License Alerts', 'licenseexpiry');
@@ -28,7 +35,6 @@ class PluginLicenseexpiryConfig extends CommonDBTM
     {
         return [
             'alert_days_orange'     => 30,
-            'alert_days_red'        => 0,
             'notify_enabled'        => 1,
             'notify_frequency_days' => 1,
             'notify_email'          => '',
@@ -187,7 +193,7 @@ class PluginLicenseexpiryConfig extends CommonDBTM
         echo "</td></tr>";
 
         echo "</table>";
-        echo "</form>";
+        Html::closeForm();
         echo "</div>";
     }
 
@@ -226,6 +232,48 @@ class PluginLicenseexpiryConfig extends CommonDBTM
         }
 
         Session::addMessageAfterRedirect(__('Configuration saved', 'licenseexpiry'), true, INFO);
+    }
+
+    /**
+     * Hook item_add_targets : déclare le destinataire du plugin.
+     */
+    public static function addNotificationTargets(NotificationTarget $target): void
+    {
+        if (!($target instanceof NotificationTargetSoftwareLicense)) {
+            return;
+        }
+        $target->addTarget(
+            self::EXTRA_EMAIL_TARGET,
+            __('Additional email (License Alerts)', 'licenseexpiry'),
+            Notification::USER_TYPE
+        );
+    }
+
+    /**
+     * Hook item_action_targets : ajoute l'adresse configurée aux destinataires.
+     */
+    public static function addNotificationRecipients(NotificationTarget $target): void
+    {
+        global $CFG_GLPI;
+
+        if (
+            !($target instanceof NotificationTargetSoftwareLicense)
+            || (int) ($target->data['type'] ?? 0) !== Notification::USER_TYPE
+            || (int) ($target->data['items_id'] ?? 0) !== self::EXTRA_EMAIL_TARGET
+        ) {
+            return;
+        }
+
+        $config = self::getConfig();
+        $email  = self::sanitizeEmail($config['notify_email'] ?? '');
+        if ($email === '' || !$config['notify_enabled']) {
+            return;
+        }
+
+        $target->addToRecipientsList([
+            'email'    => $email,
+            'language' => $CFG_GLPI['language'],
+        ]);
     }
 
     private static function sanitizeEmail($email)

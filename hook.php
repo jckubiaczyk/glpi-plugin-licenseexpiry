@@ -1,5 +1,85 @@
 <?php
 
+/**
+ * Ajoute la carte "Expiration des licences" au tableau de bord Central
+ * (en bas de la grille) si elle n'y est pas déjà.
+ */
+function plugin_licenseexpiry_add_dashboard_card(): void
+{
+    global $DB;
+
+    $dashboard_id = null;
+    $dashboard = new \Glpi\Dashboard\Dashboard();
+    if ($dashboard->getFromDB('central')) {
+        $dashboard_id = $dashboard->fields['id'];
+    } else {
+        $iterator = $DB->request([
+            'FROM'  => 'glpi_dashboards_dashboards',
+            'WHERE' => ['name' => 'Central'],
+            'LIMIT' => 1,
+        ]);
+        $dashboard_id = count($iterator) ? $iterator->current()['id'] : null;
+    }
+    if (!$dashboard_id) {
+        return;
+    }
+
+    $existing = $DB->request([
+        'FROM'  => 'glpi_dashboards_items',
+        'WHERE' => [
+            'dashboards_dashboards_id' => $dashboard_id,
+            'card_id'                  => 'plugin_licenseexpiry_table',
+        ],
+    ]);
+    if (count($existing) > 0) {
+        return;
+    }
+
+    $max_y = 0;
+    $rows = $DB->request([
+        'SELECT' => ['y', 'height'],
+        'FROM'   => 'glpi_dashboards_items',
+        'WHERE'  => ['dashboards_dashboards_id' => $dashboard_id],
+    ]);
+    foreach ($rows as $row) {
+        $max_y = max($max_y, (int) $row['y'] + (int) $row['height']);
+    }
+
+    $DB->insert('glpi_dashboards_items', [
+        'dashboards_dashboards_id' => $dashboard_id,
+        'gridstack_id'             => 'plugin_licenseexpiry_table_' . bin2hex(random_bytes(8)),
+        'card_id'                  => 'plugin_licenseexpiry_table',
+        'x'                        => 0,
+        'y'                        => $max_y,
+        'width'                    => 14,
+        'height'                   => 6,
+        'card_options'             => json_encode([
+            'color'      => '#ffffff',
+            'widgettype' => 'licenseExpiryTable',
+        ]),
+    ]);
+}
+
+/**
+ * Ajoute un destinataire à la notification "Alertes licences" de GLPI s'il n'y est pas.
+ */
+function plugin_licenseexpiry_ensure_notification_target(int $items_id): void
+{
+    $notif = new Notification();
+    if (!$notif->getFromDBByCrit(['itemtype' => 'SoftwareLicense', 'event' => 'alert'])) {
+        return;
+    }
+    $criteria = [
+        'notifications_id' => $notif->fields['id'],
+        'type'             => Notification::USER_TYPE,
+        'items_id'         => $items_id,
+    ];
+    $target = new NotificationTarget();
+    if (!$target->getFromDBByCrit($criteria)) {
+        $target->add($criteria);
+    }
+}
+
 function plugin_licenseexpiry_install()
 {
     global $DB;
@@ -9,7 +89,6 @@ function plugin_licenseexpiry_install()
         $query = "CREATE TABLE `glpi_plugin_licenseexpiry_configs` (
             `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
             `alert_days_orange` int(10) unsigned NOT NULL DEFAULT 30,
-            `alert_days_red` int(10) unsigned NOT NULL DEFAULT 0,
             `notify_enabled` tinyint(1) NOT NULL DEFAULT 1,
             `notify_frequency_days` int(10) unsigned NOT NULL DEFAULT 1,
             `notify_email` varchar(255) DEFAULT NULL,
@@ -28,7 +107,6 @@ function plugin_licenseexpiry_install()
         $DB->insert('glpi_plugin_licenseexpiry_configs', [
             'id'                   => 1,
             'alert_days_orange'    => 30,
-            'alert_days_red'       => 0,
             'notify_enabled'       => 1,
             'notify_frequency_days' => 1,
             'notify_email'         => '',
@@ -36,13 +114,18 @@ function plugin_licenseexpiry_install()
         ]);
     }
 
+    // Migration 1.1.1 : colonne jamais utilisée
+    if ($DB->fieldExists('glpi_plugin_licenseexpiry_configs', 'alert_days_red')) {
+        $DB->doQuery("ALTER TABLE `glpi_plugin_licenseexpiry_configs` DROP COLUMN `alert_days_red`");
+    }
+
     // Enable license alerts on root entity if not already
     $entity = new Entity();
     $entity->getFromDB(0);
     if ($entity->fields['use_licenses_alert'] == 0) {
         $entity->update([
-            'id'                              => 0,
-            'use_licenses_alert'              => 1,
+            'id'                               => 0,
+            'use_licenses_alert'               => 1,
             'send_licenses_alert_before_delay' => 30 * DAY_TIMESTAMP,
         ]);
     }
@@ -58,77 +141,12 @@ function plugin_licenseexpiry_install()
         }
     }
 
-    // Add dashboard card to Central dashboard if not already present
-    $dashboard = new \Glpi\Dashboard\Dashboard();
-    if ($dashboard->getFromDB('central')) {
-        $dashboard_id = $dashboard->fields['id'];
-    } else {
-        // Try by name
-        $iterator = $DB->request([
-            'FROM'  => 'glpi_dashboards_dashboards',
-            'WHERE' => ['name' => 'Central'],
-            'LIMIT' => 1,
-        ]);
-        $dashboard_id = count($iterator) ? $iterator->current()['id'] : null;
-    }
+    plugin_licenseexpiry_add_dashboard_card();
 
-    if ($dashboard_id) {
-        $existing = $DB->request([
-            'FROM'  => 'glpi_dashboards_items',
-            'WHERE' => [
-                'dashboards_dashboards_id' => $dashboard_id,
-                'card_id'                  => 'plugin_licenseexpiry_table',
-            ],
-        ]);
-        if (count($existing) === 0) {
-            // Find the max Y position to place the card at the bottom
-            $max_y = 0;
-            $rows = $DB->request([
-                'SELECT' => ['y', 'height'],
-                'FROM'   => 'glpi_dashboards_items',
-                'WHERE'  => ['dashboards_dashboards_id' => $dashboard_id],
-            ]);
-            foreach ($rows as $row) {
-                $bottom = (int)$row['y'] + (int)$row['height'];
-                if ($bottom > $max_y) {
-                    $max_y = $bottom;
-                }
-            }
-
-            $uid = 'plugin_licenseexpiry_table_' . bin2hex(random_bytes(8));
-            $DB->insert('glpi_dashboards_items', [
-                'dashboards_dashboards_id' => $dashboard_id,
-                'gridstack_id'             => $uid,
-                'card_id'                  => 'plugin_licenseexpiry_table',
-                'x'                        => 0,
-                'y'                        => $max_y,
-                'width'                    => 14,
-                'height'                   => 6,
-                'card_options'             => json_encode([
-                    'color'      => '#ffffff',
-                    'widgettype' => 'licenseExpiryTable',
-                ]),
-            ]);
-        }
-    }
-
-    // Ensure admin target exists on notification
-    $notif = new Notification();
-    if ($notif->getFromDBByCrit(['itemtype' => 'SoftwareLicense', 'event' => 'alert'])) {
-        // Check if GLOBAL_ADMINISTRATOR target exists
-        $target = new NotificationTarget();
-        if (!$target->getFromDBByCrit([
-            'notifications_id' => $notif->fields['id'],
-            'type'             => Notification::USER_TYPE,
-            'items_id'         => Notification::GLOBAL_ADMINISTRATOR,
-        ])) {
-            $target->add([
-                'notifications_id' => $notif->fields['id'],
-                'type'             => Notification::USER_TYPE,
-                'items_id'         => Notification::GLOBAL_ADMINISTRATOR,
-            ]);
-        }
-    }
+    // Destinataires de la notification GLPI "Alertes licences" :
+    // administrateur GLPI + email supplémentaire du plugin
+    plugin_licenseexpiry_ensure_notification_target(Notification::GLOBAL_ADMINISTRATOR);
+    plugin_licenseexpiry_ensure_notification_target(PluginLicenseexpiryConfig::EXTRA_EMAIL_TARGET);
 
     return true;
 }
@@ -142,6 +160,12 @@ function plugin_licenseexpiry_uninstall()
     // Remove dashboard card
     $DB->doQuery("DELETE FROM `glpi_dashboards_items` WHERE `card_id` = 'plugin_licenseexpiry_table'");
 
+    // Remove the plugin's notification target
+    $DB->delete('glpi_notificationtargets', [
+        'type'     => Notification::USER_TYPE,
+        'items_id' => PluginLicenseexpiryConfig::EXTRA_EMAIL_TARGET,
+    ]);
+
     return true;
 }
 
@@ -153,50 +177,24 @@ function plugin_licenseexpiry_deactivate()
 
 function plugin_licenseexpiry_activate()
 {
-    global $DB;
+    plugin_licenseexpiry_add_dashboard_card();
+}
 
-    $dashboard = new \Glpi\Dashboard\Dashboard();
-    if ($dashboard->getFromDB('central')) {
-        $dashboard_id = $dashboard->fields['id'];
+/**
+ * Hook item_add_targets : propose "Email supplémentaire (Alertes licences)"
+ * comme destinataire dans la notification des licences.
+ */
+function plugin_licenseexpiry_add_targets(NotificationTarget $target): void
+{
+    PluginLicenseexpiryConfig::addNotificationTargets($target);
+}
 
-        $existing = $DB->request([
-            'FROM'  => 'glpi_dashboards_items',
-            'WHERE' => [
-                'dashboards_dashboards_id' => $dashboard_id,
-                'card_id'                  => 'plugin_licenseexpiry_table',
-            ],
-        ]);
-
-        if (count($existing) === 0) {
-            $max_y = 0;
-            $rows = $DB->request([
-                'SELECT' => ['y', 'height'],
-                'FROM'   => 'glpi_dashboards_items',
-                'WHERE'  => ['dashboards_dashboards_id' => $dashboard_id],
-            ]);
-            foreach ($rows as $row) {
-                $bottom = (int)$row['y'] + (int)$row['height'];
-                if ($bottom > $max_y) {
-                    $max_y = $bottom;
-                }
-            }
-
-            $uid = 'plugin_licenseexpiry_table_' . bin2hex(random_bytes(8));
-            $DB->insert('glpi_dashboards_items', [
-                'dashboards_dashboards_id' => $dashboard_id,
-                'gridstack_id'             => $uid,
-                'card_id'                  => 'plugin_licenseexpiry_table',
-                'x'                        => 0,
-                'y'                        => $max_y,
-                'width'                    => 14,
-                'height'                   => 6,
-                'card_options'             => json_encode([
-                    'color'      => '#ffffff',
-                    'widgettype' => 'licenseExpiryTable',
-                ]),
-            ]);
-        }
-    }
+/**
+ * Hook item_action_targets : ajoute l'adresse configurée aux destinataires.
+ */
+function plugin_licenseexpiry_action_targets(NotificationTarget $target): void
+{
+    PluginLicenseexpiryConfig::addNotificationRecipients($target);
 }
 
 function plugin_licenseexpiry_dashboard_cards(?array $cards = null)

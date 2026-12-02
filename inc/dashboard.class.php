@@ -20,6 +20,10 @@ class PluginLicenseexpiryDashboard
     {
         global $DB;
 
+        if (!SoftwareLicense::canView()) {
+            return '';
+        }
+
         $config = PluginLicenseexpiryConfig::getConfig();
         $alert_days = (int)($config['alert_days_orange'] ?? 30);
         $today = date('Y-m-d');
@@ -55,6 +59,7 @@ class PluginLicenseexpiryDashboard
                 'glpi_softwarelicenses.is_deleted' => 0,
                 'NOT' => ['glpi_softwarelicenses.expire' => null],
                 ['NOT' => ['glpi_softwarelicenses.expire' => '0000-00-00']],
+                getEntitiesRestrictCriteria('glpi_softwarelicenses', '', '', true),
             ],
             'ORDER' => ['glpi_softwarelicenses.expire ASC'],
         ]);

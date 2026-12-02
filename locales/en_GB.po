@@ -94,3 +94,6 @@ msgstr "Configuration saved"
 
 msgid "Save"
 msgstr "Save"
+
+msgid "Additional email (License Alerts)"
+msgstr "Additional email (License Alerts)"
