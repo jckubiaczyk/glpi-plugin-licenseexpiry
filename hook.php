@@ -87,10 +87,10 @@ function plugin_licenseexpiry_install()
     // Create config table
     if (!$DB->tableExists('glpi_plugin_licenseexpiry_configs')) {
         $query = "CREATE TABLE `glpi_plugin_licenseexpiry_configs` (
-            `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-            `alert_days_orange` int(10) unsigned NOT NULL DEFAULT 30,
+            `id` int unsigned NOT NULL AUTO_INCREMENT,
+            `alert_days_orange` int unsigned NOT NULL DEFAULT 30,
             `notify_enabled` tinyint(1) NOT NULL DEFAULT 1,
-            `notify_frequency_days` int(10) unsigned NOT NULL DEFAULT 1,
+            `notify_frequency_days` int unsigned NOT NULL DEFAULT 1,
             `notify_email` varchar(255) DEFAULT NULL,
             `color_expired` varchar(7) NOT NULL DEFAULT '#ffcdd2',
             `color_expired_text` varchar(7) NOT NULL DEFAULT '#b71c1c',
@@ -128,7 +128,7 @@ function plugin_licenseexpiry_install()
         'm365_sync_users'    => "tinyint(1) NOT NULL DEFAULT 1",
         'm365_ignore_trials' => "tinyint(1) NOT NULL DEFAULT 1",
         'm365_excluded_skus' => "text DEFAULT NULL",
-        'm365_entities_id'   => "int(10) unsigned NOT NULL DEFAULT 0",
+        'm365_entities_id'   => "int unsigned NOT NULL DEFAULT 0",
         'm365_last_sync'     => "timestamp NULL DEFAULT NULL",
         'm365_last_result'   => "mediumtext DEFAULT NULL",
     ];
@@ -139,10 +139,10 @@ function plugin_licenseexpiry_install()
     }
     if (!$DB->tableExists('glpi_plugin_licenseexpiry_m365skus')) {
         $DB->doQuery("CREATE TABLE `glpi_plugin_licenseexpiry_m365skus` (
-            `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+            `id` int unsigned NOT NULL AUTO_INCREMENT,
             `sku_id` varchar(36) NOT NULL,
             `sku_part_number` varchar(255) DEFAULT NULL,
-            `softwarelicenses_id` int(10) unsigned NOT NULL DEFAULT 0,
+            `softwarelicenses_id` int unsigned NOT NULL DEFAULT 0,
             `date_mod` timestamp NULL DEFAULT NULL,
             PRIMARY KEY (`id`),
             UNIQUE KEY `sku_id` (`sku_id`),

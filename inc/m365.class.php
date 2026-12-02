@@ -303,7 +303,7 @@ class PluginLicenseexpiryM365 extends CommonGLPI
 
         $label = sprintf('%s : %d, %s', $name, $number, Html::convDate($expire));
         if (array_keys($statuses) !== ['Enabled']) {
-            $label .= ' [' . implode(', ', array_map(fn($k, $v) => "$k×$v", array_keys($statuses), $statuses)) . ']';
+            $label .= ' [' . implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($statuses), $statuses)) . ']';
         }
 
         if ($license_id && $license->getFromDB($license_id)) {
@@ -557,6 +557,7 @@ class PluginLicenseexpiryM365 extends CommonGLPI
             }
             // Message d'erreur Entra ID : première ligne seulement (sans trace ni identifiants de corrélation)
             $detail = strtok((string) $detail, "\r\n");
+            $detail = trim((string) preg_replace('/\s*Trace ID:.*$/s', '', (string) $detail));
             throw new RuntimeException(sprintf(
                 'Microsoft %d : %s',
                 $e->getResponse()->getStatusCode(),
