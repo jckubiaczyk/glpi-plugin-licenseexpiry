@@ -51,6 +51,10 @@ puis **Enregistrer et tester la connexion**, **Enregistrer et simuler** (aucune 
 
 Le secret est chiffre avec la cle de GLPI. Journal : `files/_log/licenseexpiry-m365.log`.
 
+**Rappel d'expiration du secret (depuis 1.2.1)** : saisir la date d'expiration du secret client (affichee dans Entra ID)
+dans le champ prevu. A l'approche de cette date (seuil d'alerte orange), un rappel apparait sur la carte du tableau de bord
+(profils ayant le droit Configuration), sur la page de configuration et dans le rapport de synchronisation.
+
 Notice complete (creation de l'application Entra ID, lecture du rapport, depannage) : [docs/synchronisation-microsoft-365.md](docs/synchronisation-microsoft-365.md).
 
 ## Prerequis
