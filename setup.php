@@ -2,15 +2,13 @@
 
 use Glpi\Plugin\Hooks;
 
-define('PLUGIN_LICENSEEXPIRY_VERSION', '1.0.2');
-define('PLUGIN_LICENSEEXPIRY_MIN_GLPI', '11.0');
-define('PLUGIN_LICENSEEXPIRY_MAX_GLPI', '11.99');
+define('PLUGIN_LICENSEEXPIRY_VERSION', '1.1.0');
+define('PLUGIN_LICENSEEXPIRY_MIN_GLPI', '12.0.0');
+define('PLUGIN_LICENSEEXPIRY_MAX_GLPI', '12.0.99');
 
 function plugin_init_licenseexpiry()
 {
     global $PLUGIN_HOOKS;
-
-    $PLUGIN_HOOKS[Hooks::CSRF_COMPLIANT]['licenseexpiry'] = true;
 
     // Dashboard cards and widget types
     $PLUGIN_HOOKS[Hooks::DASHBOARD_CARDS]['licenseexpiry'] = 'plugin_licenseexpiry_dashboard_cards';
@@ -33,7 +31,7 @@ function plugin_version_licenseexpiry()
         'version'        => PLUGIN_LICENSEEXPIRY_VERSION,
         'author'         => 'Nidaplast',
         'license'        => 'GPLv2+',
-        'homepage'       => '',
+        'homepage'       => 'https://github.com/jckubiaczyk/glpi-plugin-licenseexpiry',
         'requirements'   => [
             'glpi' => [
                 'min' => PLUGIN_LICENSEEXPIRY_MIN_GLPI,

@@ -27,7 +27,10 @@ Plugin GLPI pour le suivi et les alertes d'expiration des licences logicielles.
 
 ## Prerequis
 
-- GLPI >= 11.0
+| Version du plugin | Version de GLPI |
+|-------------------|-----------------|
+| 1.1.x             | 12.0.x          |
+| 1.0.x             | 11.0.x          |
 
 ## Installation
 

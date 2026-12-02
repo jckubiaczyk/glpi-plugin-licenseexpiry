@@ -2,7 +2,7 @@
 
 class PluginLicenseexpiryConfig extends CommonDBTM
 {
-    static $rightname = 'config';
+    public static string $rightname = 'config';
 
     public static function getTypeName($nb = 0)
     {
@@ -64,10 +64,12 @@ class PluginLicenseexpiryConfig extends CommonDBTM
 
     public static function showConfigForm()
     {
+        global $CFG_GLPI;
+
         $config = self::getConfig();
 
         echo "<div class='center'>";
-        echo "<form method='post' action='" . Plugin::getPhpDir('licenseexpiry', false) . "/front/config.form.php'>";
+        echo "<form method='post' action='" . htmlspecialchars($CFG_GLPI['root_doc'] . '/plugins/licenseexpiry/front/config.form.php') . "'>";
 
         echo "<table class='tab_cadre_fixe'>";
         echo "<tr class='headerRow'><th colspan='2'><i class='" . self::getIcon() . "'></i> " . __('Configuration - License Alerts', 'licenseexpiry') . "</th></tr>";
@@ -181,7 +183,6 @@ class PluginLicenseexpiryConfig extends CommonDBTM
 
         echo "<tr class='tab_bg_1'>";
         echo "<td colspan='2' class='center'>";
-        echo "<input type='hidden' name='_glpi_csrf_token' value='" . Session::getNewCSRFToken() . "'>";
         echo "<button type='submit' name='update' class='btn btn-primary'>" . __('Save', 'licenseexpiry') . "</button>";
         echo "</td></tr>";
 
@@ -198,7 +199,7 @@ class PluginLicenseexpiryConfig extends CommonDBTM
             'alert_days_orange'     => (int)($input['alert_days_orange'] ?? 30),
             'notify_enabled'        => (int)($input['notify_enabled'] ?? 1),
             'notify_frequency_days' => (int)($input['notify_frequency_days'] ?? 1),
-            'notify_email'          => $DB->escape($input['notify_email'] ?? ''),
+            'notify_email'          => self::sanitizeEmail($input['notify_email'] ?? ''),
             'color_expired'         => self::sanitizeColor($input['color_expired'] ?? '#ffcdd2'),
             'color_expired_text'    => self::sanitizeColor($input['color_expired_text'] ?? '#b71c1c'),
             'color_warning'         => self::sanitizeColor($input['color_warning'] ?? '#ffe0b2'),
@@ -225,6 +226,15 @@ class PluginLicenseexpiryConfig extends CommonDBTM
         }
 
         Session::addMessageAfterRedirect(__('Configuration saved', 'licenseexpiry'), true, INFO);
+    }
+
+    private static function sanitizeEmail($email)
+    {
+        $email = trim((string)$email);
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return '';
+        }
+        return $email;
     }
 
     private static function sanitizeColor($color)
