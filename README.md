@@ -48,6 +48,8 @@ puis **Enregistrer et tester la connexion**, **Enregistrer et simuler** (aucune 
 
 Le secret est chiffre avec la cle de GLPI. Journal : `files/_log/licenseexpiry-m365.log`.
 
+Notice complete (creation de l'application Entra ID, lecture du rapport, depannage) : [docs/synchronisation-microsoft-365.md](docs/synchronisation-microsoft-365.md).
+
 ## Prerequis
 
 | Version du plugin | Version de GLPI |
