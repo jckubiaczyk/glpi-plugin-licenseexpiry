@@ -11,6 +11,9 @@ Plugin GLPI pour le suivi et les alertes d'expiration des licences logicielles.
 ### Configuration
 ![Configuration](configuration.PNG)
 
+### Synchronisation Microsoft 365
+![Synchronisation Microsoft 365](configuration-m365.png)
+
 ## Fonctionnalites
 
 - **Tableau de bord** : carte affichant les licences avec dates d'expiration, colorees selon leur statut :

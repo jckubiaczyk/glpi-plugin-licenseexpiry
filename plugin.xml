@@ -79,5 +79,6 @@
     <screenshots>
         <screenshot>https://raw.githubusercontent.com/jckubiaczyk/glpi-plugin-licenseexpiry/main/dashboard.PNG</screenshot>
         <screenshot>https://raw.githubusercontent.com/jckubiaczyk/glpi-plugin-licenseexpiry/main/configuration.PNG</screenshot>
+        <screenshot>https://raw.githubusercontent.com/jckubiaczyk/glpi-plugin-licenseexpiry/main/configuration-m365.png</screenshot>
     </screenshots>
 </root>

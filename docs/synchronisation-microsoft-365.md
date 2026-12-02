@@ -51,6 +51,8 @@ Toutes sont en lecture seule. Sources : [subscribedSkus](https://learn.microsoft
 
 Dans GLPI : **Configuration > Alertes licences**, section **Synchronisation Microsoft 365**.
 
+![Section Synchronisation Microsoft 365 (données fictives)](../configuration-m365.png)
+
 | Champ | Valeur |
 | --- | --- |
 | Activer la synchronisation | Oui |
