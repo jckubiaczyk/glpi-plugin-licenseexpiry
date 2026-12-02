@@ -200,6 +200,11 @@ class PluginLicenseexpiryM365 extends CommonGLPI
             $this->report['errors'][] = $e->getMessage();
         }
 
+        $expiry = self::getSecretExpiry($this->config);
+        if ($expiry !== null && $expiry['level'] !== 'valid') {
+            $this->report['warnings'][] = $expiry['label'];
+        }
+
         if ($dry_run || count($this->report['errors'])) {
             $DB->rollBack();
         } else {
@@ -208,6 +213,28 @@ class PluginLicenseexpiryM365 extends CommonGLPI
 
         $this->saveResult($dry_run);
         return $this->report;
+    }
+
+    /**
+     * État du secret client Microsoft d'après sa date d'expiration saisie.
+     *
+     * @return array{date: string, days: int, level: string, label: string}|null null si aucune date
+     */
+    public static function getSecretExpiry(array $config): ?array
+    {
+        $date = (string) ($config['m365_secret_expire'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date === '0000-00-00') {
+            return null;
+        }
+        $days = (int) floor((strtotime($date) - strtotime(date('Y-m-d'))) / DAY_TIMESTAMP);
+        if ($days < 0) {
+            $level = 'expired';
+            $label = sprintf(__('The Microsoft 365 client secret expired on %s: renew it in Entra ID', 'licenseexpiry'), Html::convDate($date));
+        } else {
+            $level = $days <= (int) ($config['alert_days_orange'] ?? 30) ? 'warning' : 'valid';
+            $label = sprintf(__('The Microsoft 365 client secret expires on %1$s (in %2$d days)', 'licenseexpiry'), Html::convDate($date), $days);
+        }
+        return ['date' => $date, 'days' => $days, 'level' => $level, 'label' => $label];
     }
 
     // ------------------------------------------------------------------
@@ -421,13 +448,25 @@ class PluginLicenseexpiryM365 extends CommonGLPI
         if (!count($licenses)) {
             return;
         }
+        // Garde-fou : une liste vide retirerait toutes les affectations
+        if (!count($m365_users)) {
+            $this->report['warnings'][] = __('Microsoft 365 returned no user: user assignments left unchanged', 'licenseexpiry');
+            return;
+        }
 
         // Index des utilisateurs GLPI : email et identifiant de connexion
         $glpi_by_key = [];
         foreach ($DB->request(['SELECT' => ['users_id', 'email'], 'FROM' => 'glpi_useremails']) as $row) {
             $glpi_by_key[strtolower($row['email'])] = (int) $row['users_id'];
         }
-        foreach ($DB->request(['SELECT' => ['id', 'name'], 'FROM' => 'glpi_users', 'WHERE' => ['is_deleted' => 0]]) as $row) {
+        // Par identifiant de connexion : uniquement les comptes issus d'un annuaire (pas les comptes locaux GLPI)
+        foreach (
+            $DB->request([
+                'SELECT' => ['id', 'name'],
+                'FROM'   => 'glpi_users',
+                'WHERE'  => ['is_deleted' => 0, 'NOT' => ['authtype' => Auth::DB_GLPI]],
+            ]) as $row
+        ) {
             $glpi_by_key[strtolower($row['name'])] ??= (int) $row['id'];
         }
 
@@ -545,7 +584,11 @@ class PluginLicenseexpiryM365 extends CommonGLPI
 
     private function httpRequest(string $method, string $url, array $options): array
     {
-        $client = new \Glpi\Toolbox\HttpClient(self::class, ['timeout' => 30]);
+        $client = new \Glpi\Toolbox\HttpClient(self::class, [
+            'timeout'       => 30,
+            // Le secret et le jeton ne doivent jamais suivre une redirection vers un autre hôte
+            'max_redirects' => 0,
+        ]);
         try {
             $response = $client->request($method, $url, $options);
             return $response->toArray();

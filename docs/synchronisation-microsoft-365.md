@@ -37,7 +37,7 @@ Créez une application **dédiée** à cet usage, plutôt que de réutiliser une
 4. Cliquer sur **Accorder un consentement d'administrateur pour [votre organisation]**. Les trois lignes doivent passer à l'état « Accordé » (coche verte).
 5. **Certificats & secrets > Secrets client > Nouveau secret client** : une description (ex. `GLPI`) et une durée (12 ou 24 mois).
 6. Copier immédiatement la colonne **Valeur** : elle n'est affichée qu'une seule fois. Ne pas confondre avec l'« ID de secret », qui ne sert à rien ici.
-7. Noter la **date d'expiration** du secret dans un rappel : à cette date, la synchronisation s'arrêtera.
+7. Noter la **date d'expiration** du secret : à cette date, la synchronisation s'arrêtera. Elle se saisit dans GLPI (étape 2), qui vous préviendra avant l'échéance.
 
 | Autorisation (application) | Sert à |
 | --- | --- |
@@ -59,6 +59,7 @@ Dans GLPI : **Configuration > Alertes licences**, section **Synchronisation Micr
 | ID du tenant (annuaire) | L'ID de l'annuaire (locataire) noté à l'étape 1 |
 | ID client (application) | L'ID d'application (client) noté à l'étape 1 |
 | Secret client (valeur) | La **Valeur** du secret. Elle est chiffrée avec la clé de GLPI et n'est plus jamais réaffichée : pour la garder, laisser le champ vide aux enregistrements suivants |
+| Date d'expiration du secret client (depuis 1.2.1) | La date d'expiration affichée dans Entra ID à côté du secret. À l'approche de cette date (seuil d'alerte orange du plugin), un rappel apparaît sur la carte du tableau de bord, dans la page de configuration et dans le rapport de synchronisation |
 | Synchroniser les utilisateurs affectés | Oui pour aligner les utilisateurs de chaque licence sur Microsoft 365. **Les affectations saisies à la main sur ces licences sont remplacées** |
 | Ignorer les abonnements d'essai | Oui (recommandé) |
 | Produits exclus | Codes SKU à ne pas suivre, séparés par des virgules (ex. `POWER_BI_PRO, VISIOCLIENT`). Les produits gratuits sont déjà ignorés |
@@ -95,7 +96,7 @@ Chaque produit Microsoft 365 payant devient une licence GLPI, retrouvée ensuite
 | Date d'expiration | La plus proche date de renouvellement des abonnements actifs |
 | Abonnement échu | En période de grâce, suspendu ou bloqué : la licence est datée de la veille, donc affichée en rouge et signalée par les alertes. Le statut apparaît dans le rapport (ex. `Warning×1`) |
 | Produits ignorés | Gratuits (Power Automate Free, Power BI gratuit, Teams Exploratory…), essais si l'option est active, SKU exclus |
-| Utilisateurs | Compte Microsoft 365 rapproché d'un utilisateur GLPI par adresse email, puis par identifiant de connexion (partie avant le @). Ajouts et retraits seulement sur les licences synchronisées |
+| Utilisateurs | Compte Microsoft 365 rapproché d'un utilisateur GLPI par adresse email, puis par identifiant de connexion (partie avant le @, comptes issus d'un annuaire uniquement). Ajouts et retraits seulement sur les licences synchronisées. Si Microsoft ne renvoie aucun utilisateur, les affectations ne sont pas touchées |
 | Champs non modifiés | Nom, commentaire, numéro de série et autres champs saisis dans GLPI : jamais écrasés |
 | Licence supprimée dans GLPI | Recréée à la synchronisation suivante ; pour ne plus la suivre, ajouter son SKU aux produits exclus |
 
@@ -103,7 +104,7 @@ Une synchronisation est tout ou rien : en cas d'erreur (Microsoft injoignable, d
 
 ## Maintenance et dépannage
 
-**Renouveler le secret avant son expiration.** Dans Entra ID, créer un nouveau secret sur la même application, coller sa **Valeur** dans GLPI, cliquer sur **Enregistrer et tester la connexion**, puis supprimer l'ancien secret.
+**Renouveler le secret avant son expiration.** Dans Entra ID, créer un nouveau secret sur la même application, coller sa **Valeur** et sa nouvelle **date d'expiration** dans GLPI, cliquer sur **Enregistrer et tester la connexion**, puis supprimer l'ancien secret.
 
 **Où regarder.** Le résultat du dernier passage s'affiche dans « Dernière synchronisation » sur la page de configuration. L'historique complet est dans **Configuration > Actions automatiques > m365sync > Journaux**, et dans le fichier `files/_log/licenseexpiry-m365.log` du serveur GLPI.
 

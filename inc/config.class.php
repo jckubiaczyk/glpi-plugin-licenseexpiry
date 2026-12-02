@@ -11,6 +11,17 @@ class PluginLicenseexpiryConfig extends CommonDBTM
      */
     public const EXTRA_EMAIL_TARGET = 91001;
 
+    /**
+     * Champs jamais renvoyés par l'API de GLPI (identifiants Microsoft, secret
+     * chiffré, rapport contenant des noms de comptes).
+     */
+    public static array $undisclosedFields = [
+        'm365_tenant_id',
+        'm365_client_id',
+        'm365_client_secret',
+        'm365_last_result',
+    ];
+
     public static function getTypeName($nb = 0)
     {
         return __('License Alerts', 'licenseexpiry');
@@ -28,7 +39,8 @@ class PluginLicenseexpiryConfig extends CommonDBTM
 
     public static function canView(): bool
     {
-        return Session::haveRight('config', READ);
+        // La configuration contient les identifiants Microsoft : réservée aux droits d'écriture
+        return Session::haveRight('config', UPDATE);
     }
 
     public static function getDefaults()
@@ -48,6 +60,7 @@ class PluginLicenseexpiryConfig extends CommonDBTM
             'm365_tenant_id'        => '',
             'm365_client_id'        => '',
             'm365_client_secret'    => '',
+            'm365_secret_expire'    => null,
             'm365_sync_users'       => 1,
             'm365_ignore_trials'    => 1,
             'm365_excluded_skus'    => '',
@@ -276,6 +289,16 @@ class PluginLicenseexpiryConfig extends CommonDBTM
         echo "<td><input type='password' name='m365_client_secret' value='' autocomplete='new-password' $input_style placeholder='"
             . htmlspecialchars($has_secret ? __('Saved — leave empty to keep', 'licenseexpiry') : '') . "'></td></tr>";
 
+        echo "<tr class='tab_bg_1'><td>" . __('Client secret expiry date', 'licenseexpiry') . "<br><span class='small text-muted'>"
+            . __('Shown in Entra ID next to the secret; used to warn you before it expires', 'licenseexpiry') . "</span></td>";
+        echo "<td><input type='date' name='m365_secret_expire' value='" . htmlspecialchars((string) ($config['m365_secret_expire'] ?? '')) . "' class='form-control' style='width:180px;display:inline;'>";
+        $expiry = PluginLicenseexpiryM365::getSecretExpiry($config);
+        if ($expiry !== null) {
+            $badge = ['expired' => '#c62828', 'warning' => '#ef6c00', 'valid' => '#2e7d32'][$expiry['level']];
+            echo " <span style='background:$badge;color:#fff;padding:3px 12px;border-radius:10px;'>" . htmlspecialchars($expiry['label']) . "</span>";
+        }
+        echo "</td></tr>";
+
         echo "<tr class='tab_bg_1'><td>" . __('Synchronize assigned users', 'licenseexpiry') . "<br><span class='small text-muted'>"
             . __('Users of synchronized licenses are aligned with Microsoft 365 (manual assignments are replaced)', 'licenseexpiry') . "</span></td><td>";
         Dropdown::showYesNo('m365_sync_users', $config['m365_sync_users']);
@@ -333,6 +356,9 @@ class PluginLicenseexpiryConfig extends CommonDBTM
             'm365_ignore_trials' => (int) !empty($input['m365_ignore_trials']),
             'm365_excluded_skus' => $excluded,
             'm365_entities_id'   => max(0, (int) ($input['m365_entities_id'] ?? 0)),
+            'm365_secret_expire' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($input['m365_secret_expire'] ?? ''))
+                ? $input['m365_secret_expire']
+                : null,
         ];
         // Le secret n'est jamais renvoyé au navigateur : champ vide = conserver l'actuel
         $secret = trim((string) ($input['m365_client_secret'] ?? ''));

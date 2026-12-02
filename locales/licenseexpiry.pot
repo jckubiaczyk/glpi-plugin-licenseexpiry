@@ -220,3 +220,18 @@ msgstr ""
 
 msgid "Warnings"
 msgstr ""
+
+msgid "Microsoft 365 returned no user: user assignments left unchanged"
+msgstr ""
+
+msgid "The Microsoft 365 client secret expired on %s: renew it in Entra ID"
+msgstr ""
+
+msgid "The Microsoft 365 client secret expires on %1$s (in %2$d days)"
+msgstr ""
+
+msgid "Client secret expiry date"
+msgstr ""
+
+msgid "Shown in Entra ID next to the secret; used to warn you before it expires"
+msgstr ""

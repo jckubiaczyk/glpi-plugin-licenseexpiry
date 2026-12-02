@@ -125,6 +125,7 @@ function plugin_licenseexpiry_install()
         'm365_tenant_id'     => "varchar(64) DEFAULT NULL",
         'm365_client_id'     => "varchar(64) DEFAULT NULL",
         'm365_client_secret' => "text DEFAULT NULL",
+        'm365_secret_expire' => "date DEFAULT NULL",
         'm365_sync_users'    => "tinyint(1) NOT NULL DEFAULT 1",
         'm365_ignore_trials' => "tinyint(1) NOT NULL DEFAULT 1",
         'm365_excluded_skus' => "text DEFAULT NULL",

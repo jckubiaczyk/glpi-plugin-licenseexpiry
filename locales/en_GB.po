@@ -220,3 +220,18 @@ msgstr "Users of synchronized licenses are aligned with Microsoft 365 (manual as
 
 msgid "Warnings"
 msgstr "Warnings"
+
+msgid "Microsoft 365 returned no user: user assignments left unchanged"
+msgstr "Microsoft 365 returned no user: user assignments left unchanged"
+
+msgid "The Microsoft 365 client secret expired on %s: renew it in Entra ID"
+msgstr "The Microsoft 365 client secret expired on %s: renew it in Entra ID"
+
+msgid "The Microsoft 365 client secret expires on %1$s (in %2$d days)"
+msgstr "The Microsoft 365 client secret expires on %1$s (in %2$d days)"
+
+msgid "Client secret expiry date"
+msgstr "Client secret expiry date"
+
+msgid "Shown in Entra ID next to the secret; used to warn you before it expires"
+msgstr "Shown in Entra ID next to the secret; used to warn you before it expires"

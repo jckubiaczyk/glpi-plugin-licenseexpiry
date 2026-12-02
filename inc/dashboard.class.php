@@ -79,6 +79,22 @@ class PluginLicenseexpiryDashboard
         $html .= "</tr></thead><tbody>";
 
         $count = 0;
+
+        // Rappel de renouvellement du secret Microsoft 365 (administrateurs uniquement)
+        if (!empty($config['m365_enabled']) && Session::haveRight('config', UPDATE)) {
+            $expiry = PluginLicenseexpiryM365::getSecretExpiry($config);
+            if ($expiry !== null && $expiry['level'] !== 'valid') {
+                $bg    = $expiry['level'] === 'expired' ? $colors['expired_bg'] : $colors['warning_bg'];
+                $color = $expiry['level'] === 'expired' ? $colors['expired_txt'] : $colors['warning_txt'];
+                $html .= "<tr style='background:{$bg};color:{$color};'>";
+                $html .= "<td style='padding:6px 8px;' colspan='3'><i class='ti ti-key' style='margin-right:6px;'></i>"
+                    . htmlspecialchars($expiry['label']) . "</td>";
+                $html .= "<td style='padding:6px 8px;font-weight:bold;'>" . htmlspecialchars(Html::convDate($expiry['date'])) . "</td>";
+                $html .= "</tr>";
+                $count++;
+            }
+        }
+
         foreach ($iterator as $row) {
             $expire = $row['expire'];
             if ($expire < $today) {
