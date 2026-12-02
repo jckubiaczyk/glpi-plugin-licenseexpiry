@@ -44,6 +44,16 @@ class PluginLicenseexpiryConfig extends CommonDBTM
             'color_warning_text'    => '#e65100',
             'color_valid'           => '#c8e6c9',
             'color_valid_text'      => '#1b5e20',
+            'm365_enabled'          => 0,
+            'm365_tenant_id'        => '',
+            'm365_client_id'        => '',
+            'm365_client_secret'    => '',
+            'm365_sync_users'       => 1,
+            'm365_ignore_trials'    => 1,
+            'm365_excluded_skus'    => '',
+            'm365_entities_id'      => 0,
+            'm365_last_sync'        => null,
+            'm365_last_result'      => null,
         ];
     }
 
@@ -130,6 +140,8 @@ class PluginLicenseexpiryConfig extends CommonDBTM
         echo "<td>" . __('Additional email (besides GLPI admin)', 'licenseexpiry') . "</td>";
         echo "<td><input type='email' name='notify_email' value='" . htmlspecialchars($config['notify_email'] ?? '') . "' class='form-control' style='width:300px;display:inline;' placeholder='optionnel@example.com'></td>";
         echo "</tr>";
+
+        self::showM365Section($config);
 
         // Info section
         echo "<tr class='tab_bg_1'><th colspan='2'>" . __('Information', 'licenseexpiry') . "</th></tr>";
@@ -231,7 +243,147 @@ class PluginLicenseexpiryConfig extends CommonDBTM
             ]);
         }
 
+        self::updateM365Config($input);
+
         Session::addMessageAfterRedirect(__('Configuration saved', 'licenseexpiry'), true, INFO);
+    }
+
+    /**
+     * Section "Synchronisation Microsoft 365" du formulaire.
+     */
+    private static function showM365Section(array $config): void
+    {
+        $input_style = "class='form-control' style='width:360px;display:inline;'";
+        echo "<tr class='tab_bg_1'><th colspan='2'>" . __('Microsoft 365 synchronization', 'licenseexpiry') . "</th></tr>";
+
+        echo "<tr class='tab_bg_1'><td colspan='2' class='small'>";
+        echo __('Daily read-only update of Microsoft 365 licenses (quantities, renewal date, assigned users) through Microsoft Graph.', 'licenseexpiry') . '<br>';
+        echo __('Requires an Entra ID app registration with these application permissions (admin consent): LicenseAssignment.Read.All, Organization.Read.All, User.Read.All.', 'licenseexpiry');
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Enable synchronization', 'licenseexpiry') . "</td><td>";
+        Dropdown::showYesNo('m365_enabled', $config['m365_enabled']);
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Tenant ID (directory)', 'licenseexpiry') . "</td>";
+        echo "<td><input type='text' name='m365_tenant_id' value='" . htmlspecialchars((string) $config['m365_tenant_id']) . "' $input_style placeholder='00000000-0000-0000-0000-000000000000'></td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Client ID (application)', 'licenseexpiry') . "</td>";
+        echo "<td><input type='text' name='m365_client_id' value='" . htmlspecialchars((string) $config['m365_client_id']) . "' $input_style placeholder='00000000-0000-0000-0000-000000000000'></td></tr>";
+
+        $has_secret = !empty($config['m365_client_secret']);
+        echo "<tr class='tab_bg_1'><td>" . __('Client secret (value)', 'licenseexpiry') . "</td>";
+        echo "<td><input type='password' name='m365_client_secret' value='' autocomplete='new-password' $input_style placeholder='"
+            . htmlspecialchars($has_secret ? __('Saved — leave empty to keep', 'licenseexpiry') : '') . "'></td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Synchronize assigned users', 'licenseexpiry') . "<br><span class='small text-muted'>"
+            . __('Users of synchronized licenses are aligned with Microsoft 365 (manual assignments are replaced)', 'licenseexpiry') . "</span></td><td>";
+        Dropdown::showYesNo('m365_sync_users', $config['m365_sync_users']);
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Ignore trial subscriptions', 'licenseexpiry') . "</td><td>";
+        Dropdown::showYesNo('m365_ignore_trials', $config['m365_ignore_trials']);
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Excluded products (SKU, comma separated)', 'licenseexpiry') . "</td>";
+        echo "<td><input type='text' name='m365_excluded_skus' value='" . htmlspecialchars((string) $config['m365_excluded_skus']) . "' $input_style placeholder='POWER_BI_PRO, VISIOCLIENT'></td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Entity of created licenses', 'licenseexpiry') . "</td><td>";
+        Entity::dropdown(['name' => 'm365_entities_id', 'value' => (int) $config['m365_entities_id']]);
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td>" . __('Last synchronization', 'licenseexpiry') . "</td><td>";
+        if (!empty($config['m365_last_sync'])) {
+            echo htmlspecialchars(Html::convDateTime($config['m365_last_sync']));
+            $report = json_decode((string) $config['m365_last_result'], true);
+            if (is_array($report)) {
+                echo "<ul class='small mb-0'>";
+                foreach (PluginLicenseexpiryM365::formatReport($report) as $line) {
+                    echo '<li>' . htmlspecialchars($line) . '</li>';
+                }
+                echo '</ul>';
+            }
+        } else {
+            echo __('Never', 'licenseexpiry');
+        }
+        echo "</td></tr>";
+
+        echo "<tr class='tab_bg_1'><td colspan='2' class='center'>";
+        echo "<button type='submit' name='m365_test' class='btn btn-outline-secondary'><i class='ti ti-plug-connected'></i> " . __('Save and test connection', 'licenseexpiry') . "</button> ";
+        echo "<button type='submit' name='m365_dryrun' class='btn btn-outline-secondary'><i class='ti ti-eye'></i> " . __('Save and simulate', 'licenseexpiry') . "</button> ";
+        echo "<button type='submit' name='m365_sync' class='btn btn-outline-primary'><i class='ti ti-refresh'></i> " . __('Save and synchronize now', 'licenseexpiry') . "</button>";
+        echo "</td></tr>";
+    }
+
+    private static function updateM365Config(array $input): void
+    {
+        global $DB;
+
+        $clean_id = fn($v) => preg_replace('/[^A-Za-z0-9.\-]/', '', trim((string) $v));
+        $excluded = implode(', ', array_filter(array_map(
+            fn($v) => preg_replace('/[^A-Za-z0-9_\/\-]/', '', trim($v)),
+            explode(',', (string) ($input['m365_excluded_skus'] ?? ''))
+        )));
+
+        $fields = [
+            'm365_enabled'       => (int) !empty($input['m365_enabled']),
+            'm365_tenant_id'     => $clean_id($input['m365_tenant_id'] ?? ''),
+            'm365_client_id'     => $clean_id($input['m365_client_id'] ?? ''),
+            'm365_sync_users'    => (int) !empty($input['m365_sync_users']),
+            'm365_ignore_trials' => (int) !empty($input['m365_ignore_trials']),
+            'm365_excluded_skus' => $excluded,
+            'm365_entities_id'   => max(0, (int) ($input['m365_entities_id'] ?? 0)),
+        ];
+        // Le secret n'est jamais renvoyé au navigateur : champ vide = conserver l'actuel
+        $secret = trim((string) ($input['m365_client_secret'] ?? ''));
+        if ($secret !== '') {
+            $fields['m365_client_secret'] = (new GLPIKey())->encrypt($secret);
+        }
+        $DB->update('glpi_plugin_licenseexpiry_configs', $fields, ['id' => 1]);
+
+        // La tâche automatique suit l'activation de la synchronisation
+        $crontask = new CronTask();
+        if ($crontask->getFromDBbyName('PluginLicenseexpiryM365', 'm365sync')) {
+            $crontask->update([
+                'id'    => $crontask->fields['id'],
+                'state' => $fields['m365_enabled'] ? CronTask::STATE_WAITING : CronTask::STATE_DISABLE,
+            ]);
+        }
+    }
+
+    /**
+     * Actions des boutons Microsoft 365 (après enregistrement de la configuration).
+     */
+    public static function handleM365Action(array $input): void
+    {
+        $sync = new PluginLicenseexpiryM365(self::getConfig());
+        if (!$sync->isConfigured()) {
+            Session::addMessageAfterRedirect(
+                htmlspecialchars(__('Enable the synchronization and fill in tenant ID, client ID and secret first', 'licenseexpiry')),
+                false,
+                WARNING
+            );
+            return;
+        }
+
+        if (isset($input['m365_test'])) {
+            $result = $sync->testConnection();
+            Session::addMessageAfterRedirect(htmlspecialchars($result['message']), false, $result['ok'] ? INFO : ERROR);
+            return;
+        }
+
+        $dry_run = isset($input['m365_dryrun']);
+        $report = $sync->run($dry_run);
+        $lines = PluginLicenseexpiryM365::formatReport($report);
+        if ($dry_run) {
+            array_unshift($lines, __('Simulation — nothing was changed:', 'licenseexpiry'));
+        }
+        $ok = !count($report['errors']);
+        Session::addMessageAfterRedirect(
+            implode('<br>', array_map('htmlspecialchars', $lines)),
+            false,
+            $ok ? (count($report['warnings']) ? WARNING : INFO) : ERROR
+        );
     }
 
     /**

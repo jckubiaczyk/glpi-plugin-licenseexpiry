@@ -97,3 +97,126 @@ msgstr "Save"
 
 msgid "Additional email (License Alerts)"
 msgstr "Additional email (License Alerts)"
+
+msgid "%1$d not found in GLPI: %2$s"
+msgstr "%1$d not found in GLPI: %2$s"
+
+msgid "Client ID (application)"
+msgstr "Client ID (application)"
+
+msgid "Client secret (value)"
+msgstr "Client secret (value)"
+
+msgid "Connection OK: %1$d products, %2$d subscriptions"
+msgstr "Connection OK: %1$d products, %2$d subscriptions"
+
+msgid "Created"
+msgstr "Created"
+
+msgid "Created by Microsoft 365 synchronization (SKU %s)"
+msgstr "Created by Microsoft 365 synchronization (SKU %s)"
+
+msgid "Daily read-only update of Microsoft 365 licenses (quantities, renewal date, assigned users) through Microsoft Graph."
+msgstr "Daily read-only update of Microsoft 365 licenses (quantities, renewal date, assigned users) through Microsoft Graph."
+
+msgid "Enable synchronization"
+msgstr "Enable synchronization"
+
+msgid "Enable the synchronization and fill in tenant ID, client ID and secret first"
+msgstr "Enable the synchronization and fill in tenant ID, client ID and secret first"
+
+msgid "Entity of created licenses"
+msgstr "Entity of created licenses"
+
+msgid "Errors"
+msgstr "Errors"
+
+msgid "excluded"
+msgstr "excluded"
+
+msgid "Excluded products (SKU, comma separated)"
+msgstr "Excluded products (SKU, comma separated)"
+
+msgid "Ignored"
+msgstr "Ignored"
+
+msgid "Ignore trial subscriptions"
+msgstr "Ignore trial subscriptions"
+
+msgid "Last synchronization"
+msgstr "Last synchronization"
+
+msgid "Microsoft 365 licenses synchronization"
+msgstr "Microsoft 365 licenses synchronization"
+
+msgid "Microsoft 365 synchronization"
+msgstr "Microsoft 365 synchronization"
+
+msgid "Microsoft 365 synchronization is not configured"
+msgstr "Microsoft 365 synchronization is not configured"
+
+msgid "Microsoft did not return an access token"
+msgstr "Microsoft did not return an access token"
+
+msgid "Never"
+msgstr "Never"
+
+msgid "no expiry date"
+msgstr "no expiry date"
+
+msgid "no paid subscription"
+msgstr "no paid subscription"
+
+msgid "Nothing to do"
+msgstr "Nothing to do"
+
+msgid "Requires an Entra ID app registration with these application permissions (admin consent): LicenseAssignment.Read.All, Organization.Read.All, User.Read.All."
+msgstr "Requires an Entra ID app registration with these application permissions (admin consent): LicenseAssignment.Read.All, Organization.Read.All, User.Read.All."
+
+msgid "Save and simulate"
+msgstr "Save and simulate"
+
+msgid "Save and synchronize now"
+msgstr "Save and synchronize now"
+
+msgid "Save and test connection"
+msgstr "Save and test connection"
+
+msgid "Saved — leave empty to keep"
+msgstr "Saved — leave empty to keep"
+
+msgid "Simulation — nothing was changed:"
+msgstr "Simulation — nothing was changed:"
+
+msgid "Synchronize assigned users"
+msgstr "Synchronize assigned users"
+
+msgid "Tenant ID (directory)"
+msgstr "Tenant ID (directory)"
+
+msgid "Unable to assign license %1$d to user %2$d (quota reached?)"
+msgstr "Unable to assign license %1$d to user %2$d (quota reached?)"
+
+msgid "Unable to create license %s"
+msgstr "Unable to create license %s"
+
+msgid "Unchanged"
+msgstr "Unchanged"
+
+msgid "unknown error"
+msgstr "unknown error"
+
+msgid "Updated"
+msgstr "Updated"
+
+msgid "user read access OK"
+msgstr "user read access OK"
+
+msgid "Users: %1$d added, %2$d removed"
+msgstr "Users: %1$d added, %2$d removed"
+
+msgid "Users of synchronized licenses are aligned with Microsoft 365 (manual assignments are replaced)"
+msgstr "Users of synchronized licenses are aligned with Microsoft 365 (manual assignments are replaced)"
+
+msgid "Warnings"
+msgstr "Warnings"

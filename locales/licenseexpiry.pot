@@ -97,3 +97,126 @@ msgstr ""
 
 msgid "Additional email (License Alerts)"
 msgstr ""
+
+msgid "%1$d not found in GLPI: %2$s"
+msgstr ""
+
+msgid "Client ID (application)"
+msgstr ""
+
+msgid "Client secret (value)"
+msgstr ""
+
+msgid "Connection OK: %1$d products, %2$d subscriptions"
+msgstr ""
+
+msgid "Created"
+msgstr ""
+
+msgid "Created by Microsoft 365 synchronization (SKU %s)"
+msgstr ""
+
+msgid "Daily read-only update of Microsoft 365 licenses (quantities, renewal date, assigned users) through Microsoft Graph."
+msgstr ""
+
+msgid "Enable synchronization"
+msgstr ""
+
+msgid "Enable the synchronization and fill in tenant ID, client ID and secret first"
+msgstr ""
+
+msgid "Entity of created licenses"
+msgstr ""
+
+msgid "Errors"
+msgstr ""
+
+msgid "excluded"
+msgstr ""
+
+msgid "Excluded products (SKU, comma separated)"
+msgstr ""
+
+msgid "Ignored"
+msgstr ""
+
+msgid "Ignore trial subscriptions"
+msgstr ""
+
+msgid "Last synchronization"
+msgstr ""
+
+msgid "Microsoft 365 licenses synchronization"
+msgstr ""
+
+msgid "Microsoft 365 synchronization"
+msgstr ""
+
+msgid "Microsoft 365 synchronization is not configured"
+msgstr ""
+
+msgid "Microsoft did not return an access token"
+msgstr ""
+
+msgid "Never"
+msgstr ""
+
+msgid "no expiry date"
+msgstr ""
+
+msgid "no paid subscription"
+msgstr ""
+
+msgid "Nothing to do"
+msgstr ""
+
+msgid "Requires an Entra ID app registration with these application permissions (admin consent): LicenseAssignment.Read.All, Organization.Read.All, User.Read.All."
+msgstr ""
+
+msgid "Save and simulate"
+msgstr ""
+
+msgid "Save and synchronize now"
+msgstr ""
+
+msgid "Save and test connection"
+msgstr ""
+
+msgid "Saved — leave empty to keep"
+msgstr ""
+
+msgid "Simulation — nothing was changed:"
+msgstr ""
+
+msgid "Synchronize assigned users"
+msgstr ""
+
+msgid "Tenant ID (directory)"
+msgstr ""
+
+msgid "Unable to assign license %1$d to user %2$d (quota reached?)"
+msgstr ""
+
+msgid "Unable to create license %s"
+msgstr ""
+
+msgid "Unchanged"
+msgstr ""
+
+msgid "unknown error"
+msgstr ""
+
+msgid "Updated"
+msgstr ""
+
+msgid "user read access OK"
+msgstr ""
+
+msgid "Users: %1$d added, %2$d removed"
+msgstr ""
+
+msgid "Users of synchronized licenses are aligned with Microsoft 365 (manual assignments are replaced)"
+msgstr ""
+
+msgid "Warnings"
+msgstr ""

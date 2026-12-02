@@ -119,6 +119,44 @@ function plugin_licenseexpiry_install()
         $DB->doQuery("ALTER TABLE `glpi_plugin_licenseexpiry_configs` DROP COLUMN `alert_days_red`");
     }
 
+    // Migration 1.2.0 : synchronisation Microsoft 365
+    $m365_fields = [
+        'm365_enabled'       => "tinyint(1) NOT NULL DEFAULT 0",
+        'm365_tenant_id'     => "varchar(64) DEFAULT NULL",
+        'm365_client_id'     => "varchar(64) DEFAULT NULL",
+        'm365_client_secret' => "text DEFAULT NULL",
+        'm365_sync_users'    => "tinyint(1) NOT NULL DEFAULT 1",
+        'm365_ignore_trials' => "tinyint(1) NOT NULL DEFAULT 1",
+        'm365_excluded_skus' => "text DEFAULT NULL",
+        'm365_entities_id'   => "int(10) unsigned NOT NULL DEFAULT 0",
+        'm365_last_sync'     => "timestamp NULL DEFAULT NULL",
+        'm365_last_result'   => "mediumtext DEFAULT NULL",
+    ];
+    foreach ($m365_fields as $field => $definition) {
+        if (!$DB->fieldExists('glpi_plugin_licenseexpiry_configs', $field)) {
+            $DB->doQuery("ALTER TABLE `glpi_plugin_licenseexpiry_configs` ADD `$field` $definition");
+        }
+    }
+    if (!$DB->tableExists('glpi_plugin_licenseexpiry_m365skus')) {
+        $DB->doQuery("CREATE TABLE `glpi_plugin_licenseexpiry_m365skus` (
+            `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+            `sku_id` varchar(36) NOT NULL,
+            `sku_part_number` varchar(255) DEFAULT NULL,
+            `softwarelicenses_id` int(10) unsigned NOT NULL DEFAULT 0,
+            `date_mod` timestamp NULL DEFAULT NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `sku_id` (`sku_id`),
+            KEY `softwarelicenses_id` (`softwarelicenses_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+    CronTask::register('PluginLicenseexpiryM365', 'm365sync', DAY_TIMESTAMP, [
+        'comment' => 'Microsoft 365 licenses synchronization',
+        'mode'    => CronTask::MODE_EXTERNAL,
+        'state'   => CronTask::STATE_DISABLE,
+        'hourmin' => 5,
+        'hourmax' => 7,
+    ]);
+
     // Enable license alerts on root entity if not already
     $entity = new Entity();
     $entity->getFromDB(0);
@@ -156,6 +194,8 @@ function plugin_licenseexpiry_uninstall()
     global $DB;
 
     $DB->doQuery("DROP TABLE IF EXISTS `glpi_plugin_licenseexpiry_configs`");
+    $DB->doQuery("DROP TABLE IF EXISTS `glpi_plugin_licenseexpiry_m365skus`");
+    CronTask::unregister('licenseexpiry');
 
     // Remove dashboard card
     $DB->doQuery("DELETE FROM `glpi_dashboards_items` WHERE `card_id` = 'plugin_licenseexpiry_table'");
